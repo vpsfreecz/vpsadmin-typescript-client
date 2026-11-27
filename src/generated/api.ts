@@ -224,7 +224,7 @@ export type * from "./types.js";
 
 export const API_VERSION = "7.0";
 export const SCHEMA_SHA256 =
-  "7088ef00b82964437746ad3e46b3ca78da515b8fde18cae46f1c275ef68f9bf9";
+  "b393e7da94ded6de77ae5e7fa17a5229c322950de4f36098cf14a04e5f478309";
 
 /**
  * Bind to an executor already targeting the selected API version, for example

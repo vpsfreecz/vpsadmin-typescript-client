@@ -6,6 +6,31 @@ import {
   API_VERSION, SCHEMA_SHA256, ClientInputError, createHaveApiExecutor, createVpsAdminClient,
 } from 'vpsadmin-typescript-client';
 
+test('typed snapshot preview keeps complete list and global metadata in one receipt', async () => {
+  for (const data of [
+    [{ id: 12, dataset_id: 7, dataset_name: 'root', created_at: null, label: null }],
+    [],
+  ]) {
+    const meta = { manifest_digest: `v3:${'a'.repeat(64)}`, plans_to_disable: 2, path_params: { dataset_id: 7 } };
+    const receipt = { data, meta, envelope: { status: true, response: { snapshots: data, _meta: meta } }, httpStatus: 200 };
+    const calls = [];
+    const api = createVpsAdminClient({ execute: async (spec) => { calls.push(spec); return receipt; } });
+    const result = await api.dataset.preview_snapshot_removal({
+      path: { dataset_id: 7 }, params: { recursive: false, disable_plans: true },
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, 'POST');
+    assert.equal(calls[0].path, '/datasets/7/preview_snapshot_removal');
+    assert.equal(calls[0].inputNamespace, 'dataset');
+    assert.equal(calls[0].outputNamespace, 'snapshots');
+    assert.deepEqual({ ...calls[0].params }, { recursive: false, disable_plans: true });
+    for (const key of ['data', 'meta', 'envelope', 'httpStatus']) assert.equal(result[key], receipt[key]);
+    assert.equal(result.meta.manifest_digest, meta.manifest_digest);
+    assert.equal(result.meta.plans_to_disable, 2);
+    assert.deepEqual(result.meta.path_params, { dataset_id: 7 });
+  }
+});
+
 test('generated modules compose behind the unchanged public package surface', async () => {
   const entrypoint = import.meta.resolve('vpsadmin-typescript-client');
   const module = (path) => import(new URL(`generated/${path}`, entrypoint));
@@ -27,7 +52,7 @@ test('generated modules compose behind the unchanged public package surface', as
 
 test('versioned Network read preserves namespaces, options and partial response receipts', async () => {
   assert.equal(API_VERSION, '7.0');
-  assert.equal(SCHEMA_SHA256, '7088ef00b82964437746ad3e46b3ca78da515b8fde18cae46f1c275ef68f9bf9');
+  assert.equal(SCHEMA_SHA256, 'b393e7da94ded6de77ae5e7fa17a5229c322950de4f36098cf14a04e5f478309');
   const signal = new AbortController().signal;
   const headers = { 'X-Request-Id': 'consumer' };
   const receipt = {

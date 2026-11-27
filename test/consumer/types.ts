@@ -2,6 +2,8 @@ import { AsyncClient } from 'haveapi-client';
 import {
   createHaveApiExecutor, createVpsAdminClient,
   type RequestExecutor, type Dataset__DisableBackupsInput,
+  type Dataset__PreviewSnapshotRemovalOutput,
+  type Dataset__PreviewSnapshotRemovalGlobalOutput,
 } from 'vpsadmin-typescript-client';
 
 const runtime = new AsyncClient('https://api.example.test/v7.0');
@@ -15,6 +17,32 @@ client.dataset.disable_backups({ path: { dataset_id: 7 }, params: { backup_first
 // @ts-expect-error there is no caller continuation parameter
 client.dataset.disable_backups({ path: { dataset_id: 7 }, params: { preservation_chain: 41 } });
 void cleanupReceipt;
+const preview = await client.dataset.preview_snapshot_removal({
+  path: { dataset_id: 7 }, params: { recursive: false, disable_plans: true },
+});
+const snapshots: Dataset__PreviewSnapshotRemovalOutput = preview.data;
+const previewMeta: Dataset__PreviewSnapshotRemovalGlobalOutput = preview.meta;
+const previewDigest: string | null | undefined = previewMeta.manifest_digest;
+const planEffect: number | null | undefined = previewMeta.plans_to_disable;
+const snapshotId: number | null | undefined = snapshots[0]?.id;
+const datasetId: number | null | undefined = snapshots[0]?.dataset_id;
+const datasetName: string | null | undefined = snapshots[0]?.dataset_name;
+const createdAt: string | null | undefined = snapshots[0]?.created_at;
+const snapshotLabel: string | null | undefined = snapshots[0]?.label;
+const previewExtension: unknown = preview.meta.path_params;
+// @ts-expect-error preview output is a typed row list, not the old manifest wrapper
+const oldManifest = preview.data.manifest;
+// @ts-expect-error metadata retains its declared integer type
+const invalidPlanEffect: string = preview.meta.plans_to_disable;
+// @ts-expect-error response fields may be absent or null
+const requiredSnapshotId: number = snapshots[0]?.id;
+// @ts-expect-error removal requires the reviewed digest
+client.dataset.remove_snapshots({ path: { dataset_id: 7 }, params: { recursive: false, disable_plans: true } });
+client.dataset.remove_snapshots({
+  path: { dataset_id: 7 }, params: { recursive: false, disable_plans: true, manifest_digest: 'v3:review' },
+});
+void [previewDigest, planEffect, snapshotId, datasetId, datasetName, createdAt, snapshotLabel,
+  previewExtension, oldManifest, invalidPlanEffect, requiredSnapshotId];
 const config = await client.system_config.show({ path: { category: 'core', name: 'mode' } });
 const valueNullable: boolean | null | undefined = config.data.value_nullable;
 const choices: unknown = config.data.choices;
