@@ -1,3 +1,10 @@
+# 0.8.0
+
+- Add generated snapshot-removal preview and removal operations. Previews return
+  typed snapshot rows, with the review digest and backup-plan assignment count in
+  response metadata.
+- Require the preview digest when removing dataset snapshots and backups.
+
 # 0.6.0
 
 - Add generated read operations and types for the administrator incident-policy
